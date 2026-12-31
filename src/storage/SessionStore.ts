@@ -160,7 +160,7 @@ export class SessionStore {
     if (format === "md") return cleanMarkdown(session);
     if (format === "json") return JSON.stringify(session, null, 2);
     const lore = await this.readLore(session);
-    return JSON.stringify(buildPayload(session, lore.text, false), null, 2);
+    return JSON.stringify(buildPayload(session, lore.text), null, 2);
   }
 
   async exportToFile(session: StorySession, format: ExportFormat): Promise<string> {

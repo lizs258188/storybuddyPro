@@ -466,7 +466,7 @@ export class ChatView extends ItemView {
     try {
       const lore = await this.plugin.store.readLore(session);
       if (lore.truncated) new Notice(t(session.languageMode, "loreTruncated"));
-      keep = await chat(buildPayload(session, lore.text, settings.streaming), {
+      keep = await chat(buildPayload(session, lore.text), {
         baseUrl: settings.baseUrl,
         apiKey: settings.apiKey,
         streaming: settings.streaming,
