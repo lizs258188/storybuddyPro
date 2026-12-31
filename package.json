@@ -1,6 +1,6 @@
 {
   "name": "deepseek-storybuddy",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Interactive fiction assistant for Obsidian, powered by DeepSeek.",
   "main": "main.js",
   "scripts": {
