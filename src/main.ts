@@ -1,4 +1,4 @@
-import { Editor, Menu, Notice, Plugin } from "obsidian";
+import { Editor, Menu, Notice, Plugin, WorkspaceLeaf } from "obsidian";
 import { DEFAULT_SETTINGS, Lang, StoryBuddySettings, StorySession } from "./storage/schema";
 import { ExportFormat, SessionStore } from "./storage/SessionStore";
 import { StoryBuddySettingTab } from "./settings";
@@ -90,15 +90,41 @@ export default class StoryBuddyPlugin extends Plugin {
 
   async activateView(): Promise<ChatView | undefined> {
     const { workspace } = this.app;
-    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    // Only reuse a live leaf in the main area: a leaf whose container was torn down, or one
+    // restored into a collapsed drawer, measures 0x0 and would open an invisible view.
+    let leaf = workspace.getLeavesOfType(VIEW_TYPE).find((l) => l.view.containerEl.isConnected && l.getRoot() === workspace.rootSplit);
     if (!leaf) {
-      // A main-area tab is visible on desktop, iPad and iPhone; the right sidebar starts collapsed.
-      leaf = workspace.getLeaf("tab");
+      leaf = this.createMainLeaf();
+      if (!leaf) {
+        new Notice("StoryBuddy: could not open a view in the main area. Reopen the vault and try again.");
+        return undefined;
+      }
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
+    // Reveal before anything else: waiting on the vault index here left the tab blank when it was slow.
+    // ChatView.onOpen() waits for the index itself, with a timeout.
     await workspace.revealLeaf(leaf);
-    await this.ready;
+    if (leaf.view instanceof ChatView) return leaf.view;
+    // A freshly revealed deferred tab can still be initialising, so give it one frame.
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     return leaf.view instanceof ChatView ? leaf.view : undefined;
+  }
+
+  /**
+   * getLeaf("tab") throws "No tab group found" when the main area has no tab group yet, which
+   * happens after every tab is closed. Fall back to a split until one of them works.
+   */
+  private createMainLeaf(): WorkspaceLeaf | undefined {
+    const { workspace } = this.app;
+    const modes: Array<"tab" | boolean> = ["tab", true, false];
+    for (const mode of modes) {
+      try {
+        return workspace.getLeaf(mode);
+      } catch (e) {
+        console.warn(`StoryBuddy: could not get a leaf with "${String(mode)}", trying another way.`, e);
+      }
+    }
+    return undefined;
   }
 
   async copy(text: string, lang: Lang): Promise<boolean> {

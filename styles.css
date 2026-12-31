@@ -1,5 +1,7 @@
 .sbd-root { container-type: inline-size; display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0 !important; overflow: hidden; background: var(--background-primary); color: var(--text-normal); }
 
+.sbd-error { margin: 12px 0 0; padding: 12px; max-width: 100%; white-space: pre-wrap; word-break: break-word; overflow: auto; font-size: var(--font-ui-smaller); line-height: 1.5; color: var(--text-error); background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: 8px; user-select: text; -webkit-user-select: text; }
+
 .sbd-root button { min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; }
 
 .sbd-header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--background-modifier-border); }

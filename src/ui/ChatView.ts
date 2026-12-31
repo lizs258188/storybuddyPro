@@ -10,6 +10,9 @@ import { parseChoices } from "./choices";
 
 export const VIEW_TYPE = "deepseek-storybuddy-view";
 
+/** Upper bound on waiting for the vault index in onOpen(); after this the view renders anyway. */
+const READY_TIMEOUT_MS = 1500;
+
 interface Live {
   controller: AbortController;
   reply: Reply;
@@ -51,9 +54,35 @@ export class ChatView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    await this.plugin.ready;
-    this.activeId = this.plugin.store.get(this.plugin.settings.activeSessionId)?.id ?? "";
+    // Obsidian can build a view and never insert its container into the leaf, which shows up as a
+    // tab that stays blank with no errors in the console. Put the container where the leaf expects it.
+    // leaf.containerEl is not in the public typings, so read it through a narrow cast.
+    const leafEl = (this.leaf as unknown as { containerEl?: HTMLElement }).containerEl;
+    if (!this.containerEl.parentElement && leafEl) {
+      leafEl.appendChild(this.containerEl);
+      console.warn("StoryBuddy: the view had not been attached to its leaf, so it was re-attached.");
+    }
+
+    // Mount a visible placeholder before any await: if a dependency stalls, the tab still shows a view.
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("sbd-root");
+    root.createEl("h2", { text: "StoryBuddy Loading..." });
     this.watchKeyboard();
+
+    let timedOut = false;
+    await Promise.race([
+      this.plugin.ready,
+      new Promise<void>((resolve) =>
+        window.setTimeout(() => {
+          timedOut = true;
+          resolve();
+        }, READY_TIMEOUT_MS)
+      ),
+    ]);
+    if (timedOut) console.warn(`StoryBuddy: the vault index was not ready after ${READY_TIMEOUT_MS}ms, rendering anyway.`);
+
+    this.activeId = this.plugin.store.get(this.plugin.settings.activeSessionId)?.id ?? "";
     this.render();
   }
 
@@ -127,7 +156,27 @@ export class ChatView extends ItemView {
 
   // ---------- rendering ----------
 
+  /** Any render failure is caught and shown in the view, so a blank tab can never go unexplained. */
   render(): void {
+    try {
+      this.draw();
+    } catch (err) {
+      this.renderError(err);
+    }
+  }
+
+  private renderError(err: unknown): void {
+    console.error("StoryBuddy: render failed", err);
+    const root = this.contentEl;
+    root.empty();
+    root.addClass("sbd-root");
+    root.createEl("h2", { text: "StoryBuddy: this view failed to render" });
+    root.createEl("p", { text: "The error below is also in the developer console. Your stories were not modified.", cls: "sbd-muted" });
+    const detail = err instanceof Error ? `${err.name}: ${err.message}\n\n${err.stack ?? ""}` : String(err);
+    root.createEl("pre", { text: detail, cls: "sbd-error" });
+  }
+
+  private draw(): void {
     const root = this.contentEl;
     root.empty();
     root.addClass("sbd-root");
