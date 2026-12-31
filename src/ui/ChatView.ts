@@ -53,15 +53,26 @@ export class ChatView extends ItemView {
     return this.session?.languageMode ?? this.plugin.settings.language;
   }
 
-  async onOpen(): Promise<void> {
-    // Obsidian can build a view and never insert its container into the leaf, which shows up as a
-    // tab that stays blank with no errors in the console. Put the container where the leaf expects it.
+  /**
+   * Puts the view's container into its leaf when Obsidian did not.
+   * Obsidian can build a view and never insert it into the live leaf, which shows as a tab that
+   * stays blank with no console error. The timing varies: sometimes the leaf is not attached yet
+   * when onOpen runs, so this is retried and also checked before every render.
+   */
+  private ensureMounted(): void {
+    if ((this.leaf as unknown as { view?: unknown }).view !== this) return;
+    if (this.containerEl.isConnected) return;
     // leaf.containerEl is not in the public typings, so read it through a narrow cast.
     const leafEl = (this.leaf as unknown as { containerEl?: HTMLElement }).containerEl;
-    if (!this.containerEl.parentElement && leafEl) {
-      leafEl.appendChild(this.containerEl);
-      console.warn("StoryBuddy: the view had not been attached to its leaf, so it was re-attached.");
-    }
+    if (!leafEl || !leafEl.isConnected) return;
+    leafEl.appendChild(this.containerEl);
+    console.warn("StoryBuddy: the view had not been attached to its leaf, so it was re-attached.");
+  }
+
+  async onOpen(): Promise<void> {
+    this.ensureMounted();
+    // The leaf may only become part of the document a moment after onOpen starts.
+    for (const delay of [0, 60, 250, 800]) window.setTimeout(() => this.ensureMounted(), delay);
 
     // Mount a visible placeholder before any await: if a dependency stalls, the tab still shows a view.
     const root = this.contentEl;
@@ -159,6 +170,7 @@ export class ChatView extends ItemView {
   /** Any render failure is caught and shown in the view, so a blank tab can never go unexplained. */
   render(): void {
     try {
+      this.ensureMounted();
       this.draw();
     } catch (err) {
       this.renderError(err);
@@ -190,6 +202,7 @@ export class ChatView extends ItemView {
       this.renderWelcome(this.messagesEl);
       return;
     }
+    if (session.messages.length === 0) this.renderEmptyState(this.messagesEl, session.languageMode);
     session.messages.forEach((m, i) => this.renderMessage(session, m, i === session.messages.length - 1));
     const live = this.live.get(session.id);
     if (live) {
@@ -198,6 +211,15 @@ export class ChatView extends ItemView {
     }
     this.renderDock(root, session);
     this.scrollDown();
+  }
+
+  private renderEmptyState(parent: HTMLElement, lang: Lang): void {
+    const box = parent.createDiv({ cls: "sbd-empty" });
+    box.createEl("strong", { text: lang === "en" ? "Nothing yet" : "这里还什么都没有" });
+    box.createEl("span", {
+      text: lang === "en" ? "Write the first line and the story begins." : "写下第一句，故事就开始了。",
+      cls: "sbd-muted",
+    });
   }
 
   private button(parent: HTMLElement, icon: string, label: string, onClick: () => void, cls = ""): HTMLButtonElement {
@@ -212,6 +234,7 @@ export class ChatView extends ItemView {
     const header = root.createDiv({ cls: "sbd-header" });
     const open = this.plugin.settings.openSessionIds.map((id) => this.plugin.store.get(id)).filter((s): s is StorySession => !!s);
 
+    header.createDiv({ cls: "sbd-brand", text: "StoryBuddy" });
     const tabs = header.createDiv({ cls: "sbd-tabs" });
     for (const s of open) {
       const tab = tabs.createEl("button", { text: s.title, cls: "sbd-tab", attr: { type: "button" } });
