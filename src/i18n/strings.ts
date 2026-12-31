@@ -201,5 +201,5 @@ const zh: Record<StringKey, string> = {
 const dictionaries: Record<Lang, Record<StringKey, string>> = { en, zh };
 
 export function t(lang: Lang, key: StringKey, vars: Record<string, string | number> = {}): string {
-  return dictionaries[lang][key].replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match));
+  return dictionaries[lang][key].replace(/\{(\w+)\}/g, (match: string, name: string) => (name in vars ? String(vars[name]) : match));
 }

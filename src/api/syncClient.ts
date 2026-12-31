@@ -17,15 +17,35 @@ function sameOrigin(a: string, b: string): boolean {
   }
 }
 
-function isMessage(m: any): m is Message {
-  return !!m && typeof m.id === "string" && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && typeof m.timestamp === "number";
+type Dict = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Dict {
+  return typeof value === "object" && value !== null;
+}
+
+function isMessage(value: unknown): value is Message {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    (value.role === "user" || value.role === "assistant") &&
+    typeof value.content === "string" &&
+    typeof value.timestamp === "number"
+  );
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? (value as unknown[]).filter((item): item is string => typeof item === "string") : [];
 }
 
 /** Validates untrusted remote or on-disk data. Returns null when it is not a session. */
-export function parseSession(raw: any): StorySession | null {
-  if (!raw || typeof raw.id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(raw.id)) return null;
-  if (!Array.isArray(raw.messages) || !raw.messages.every(isMessage) || typeof raw.updatedAt !== "number") return null;
-  const strings = (v: any): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+export function parseSession(raw: unknown): StorySession | null {
+  if (!isRecord(raw) || typeof raw.id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(raw.id)) return null;
+  if (typeof raw.updatedAt !== "number" || !Array.isArray(raw.messages)) return null;
+  const messages: Message[] = [];
+  for (const item of raw.messages as unknown[]) {
+    if (!isMessage(item)) return null;
+    messages.push({ ...item, starred: item.starred === true });
+  }
   return {
     schemaVersion: 1,
     id: raw.id,
@@ -35,9 +55,9 @@ export function parseSession(raw: any): StorySession | null {
     thinking: raw.thinking === true,
     systemPersona: typeof raw.systemPersona === "string" ? raw.systemPersona : "",
     presetId: typeof raw.presetId === "string" ? raw.presetId : undefined,
-    attachedLorePaths: strings(raw.attachedLorePaths),
-    messages: raw.messages.map((m: Message) => ({ ...m, starred: m.starred === true })),
-    deletedMessageIds: strings(raw.deletedMessageIds),
+    attachedLorePaths: stringList(raw.attachedLorePaths),
+    messages,
+    deletedMessageIds: stringList(raw.deletedMessageIds),
     updatedAt: raw.updatedAt,
   };
 }
@@ -65,13 +85,17 @@ export async function pullSessions(settings: StoryBuddySettings): Promise<StoryS
   if (settings.webhookToken && sameOrigin(settings.pullUrl, settings.webhookUrl)) headers.Authorization = `Bearer ${settings.webhookToken}`;
   const response = await requestUrl({ url: settings.pullUrl, method: "GET", headers, throw: false });
   if (response.status >= 300) throw new StoryError("errHttp", response.status);
-  let body: any;
+  let body: unknown;
   try {
-    body = response.json;
+    body = response.json as unknown;
   } catch {
     throw new StoryError("errFormat");
   }
-  const list: any[] = Array.isArray(body) ? body : Array.isArray(body?.sessions) ? body.sessions : [body];
+  const list: unknown[] = Array.isArray(body)
+    ? (body as unknown[])
+    : isRecord(body) && Array.isArray(body.sessions)
+      ? (body.sessions as unknown[])
+      : [body];
   const sessions = list.map(parseSession).filter((s): s is StorySession => s !== null);
   if (!sessions.length) throw new StoryError("errFormat");
   return sessions;

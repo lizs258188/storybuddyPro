@@ -14,7 +14,8 @@ export default class StoryBuddyPlugin extends Plugin {
   private ribbon!: HTMLElement;
 
   async onload(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    // loadData() is untyped, so treat the stored blob as a partial settings object.
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, (await this.loadData()) as Partial<StoryBuddySettings> | null);
     this.store = new SessionStore(this.app, () => this.settings);
     // The vault file index is only complete once the layout is ready.
     this.ready = new Promise((resolve) => this.app.workspace.onLayoutReady(() => void this.store.load().finally(resolve)));

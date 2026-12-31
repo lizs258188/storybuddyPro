@@ -2,7 +2,7 @@
   "id": "deepseek-storybuddy",
   "name": "DeepSeek StoryBuddy",
   "version": "1.0.0",
-  "minAppVersion": "1.6.6",
+  "minAppVersion": "1.7.2",
   "description": "Interactive fiction reading and playing assistant powered by the DeepSeek API.",
   "author": "StoryBuddy",
   "isDesktopOnly": false

@@ -206,11 +206,15 @@ export class ChatView extends ItemView {
 
   private confirmDelete(): void {
     const id = this.activeId;
-    new ConfirmModal(this.app, this.lang, t(this.lang, "confirmDelete"), async () => {
-      this.live.get(id)?.controller.abort();
-      await this.plugin.store.delete(id);
-      this.showWelcome();
+    new ConfirmModal(this.app, this.lang, t(this.lang, "confirmDelete"), () => {
+      void this.deleteStory(id);
     }).open();
+  }
+
+  private async deleteStory(id: string): Promise<void> {
+    this.live.get(id)?.controller.abort();
+    await this.plugin.store.delete(id);
+    this.showWelcome();
   }
 
   private renderWelcome(parent: HTMLElement): void {
@@ -362,9 +366,10 @@ export class ChatView extends ItemView {
     this.inputEl = input;
     input.oninput = (event) => {
       this.drafts.set(session.id, input.value);
-      const e = event as InputEvent;
+      // An IME that is still composing must not trigger the @ and # shortcuts.
+      if (!(event instanceof InputEvent) || event.isComposing) return;
       const at = input.selectionStart - 1;
-      if (e.isComposing || at < 0) return;
+      if (at < 0) return;
       const typed = input.value[at];
       const atWordStart = at === 0 || /\s/.test(input.value[at - 1]);
       const strip = () => {

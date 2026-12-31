@@ -1,4 +1,5 @@
 import { Platform, requestUrl } from "obsidian";
+import type { RequestUrlResponse } from "obsidian";
 import type { StorySession } from "../storage/schema";
 import type { StringKey } from "../i18n/strings";
 
@@ -94,13 +95,23 @@ export function applySseLine(line: string, reply: Reply): boolean {
   const data = trimmed.slice(5).trim();
   if (data === "[DONE]") return true;
   try {
-    const delta = JSON.parse(data).choices?.[0]?.delta;
+    const chunk = JSON.parse(data) as SseChunk;
+    const delta = chunk.choices?.[0]?.delta;
     reply.content += delta?.content ?? "";
     reply.reasoning += delta?.reasoning_content ?? "";
   } catch {
     console.warn("StoryBuddy: skipped a malformed stream line.");
   }
   return false;
+}
+
+/** The slice of the OpenAI-compatible response shape that this plugin reads. */
+interface SseChunk {
+  choices?: Array<{ delta?: { content?: string; reasoning_content?: string } }>;
+}
+
+interface ChatCompletionBody {
+  choices?: Array<{ message?: { content?: string; reasoning_content?: string } }>;
 }
 
 async function readStream(body: ReadableStream<Uint8Array>, options: ChatOptions): Promise<Reply> {
@@ -135,7 +146,7 @@ async function requestOnce(url: string, headers: Record<string, string>, payload
     onAbort = () => reject(abortError());
     options.signal.addEventListener("abort", onAbort);
   });
-  let response;
+  let response: RequestUrlResponse;
   try {
     // requestUrl cannot be cancelled; Stop discards the result.
     response = await Promise.race([
@@ -150,9 +161,9 @@ async function requestOnce(url: string, headers: Record<string, string>, payload
     options.signal.removeEventListener("abort", onAbort);
   }
   if (response.status >= 400) throw errorForStatus(response.status);
-  let message;
+  let message: { content?: string; reasoning_content?: string } | undefined;
   try {
-    message = response.json.choices[0].message;
+    message = (response.json as ChatCompletionBody).choices?.[0]?.message;
   } catch {
     throw new StoryError("errEmpty");
   }

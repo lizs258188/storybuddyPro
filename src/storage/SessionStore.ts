@@ -21,7 +21,7 @@ export async function ensureFolder(app: App, path: string): Promise<void> {
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 60) || "story";
+  return name.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 60) || "story";
 }
 
 /** Creates a new file, adding a number if the name is taken. */
@@ -60,7 +60,9 @@ export class SessionStore {
     for (const file of folder.children) {
       if (!(file instanceof TFile) || file.extension !== "json") continue;
       try {
-        const session = parseSession(JSON.parse(await this.app.vault.read(file)));
+        // Files on disk are user-editable, so they get the same validation as remote data.
+        const raw = JSON.parse(await this.app.vault.read(file)) as unknown;
+        const session = parseSession(raw);
         if (session) this.sessions.set(session.id, session);
       } catch (e) {
         console.warn(`StoryBuddy: could not read ${file.path}`, e);
