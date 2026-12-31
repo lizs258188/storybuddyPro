@@ -1,0 +1,17 @@
+{
+  "name": "deepseek-storybuddy",
+  "version": "1.0.0",
+  "description": "Interactive fiction assistant for Obsidian, powered by DeepSeek.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT"
+}

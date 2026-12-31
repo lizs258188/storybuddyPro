@@ -1,0 +1,53 @@
+.sbd-root { container-type: inline-size; display: flex; flex-direction: column; height: 100%; padding: 0 !important; padding-bottom: var(--sbd-keyboard, 0px) !important; overflow: hidden; background: var(--background-primary); color: var(--text-normal); }
+
+.sbd-root button { min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; }
+
+.sbd-header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--background-modifier-border); }
+.sbd-tabs { display: flex; flex: 1; min-width: 0; gap: 4px; overflow-x: auto; }
+.sbd-tab { flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbd-tab.is-active, .sbd-card.is-active { border: 2px solid var(--interactive-accent) !important; }
+.sbd-select { display: none; flex: 1; min-width: 0; height: 44px; font-size: 16px; }
+.sbd-tools { display: flex; gap: 2px; margin-left: auto; }
+.sbd-root .sbd-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; }
+.sbd-lang { display: inline-flex; align-items: center; gap: 4px; border-radius: 22px; padding: 0 10px; }
+.sbd-lang .is-active { color: var(--interactive-accent); font-weight: 700; }
+.sbd-root .is-starred, .sbd-root .is-on { color: var(--interactive-accent); }
+.sbd-root .is-starred svg { fill: currentColor; }
+
+.sbd-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; -webkit-overflow-scrolling: touch; }
+.sbd-msg { max-width: 42em; margin: 0 auto 24px; line-height: 1.75; user-select: text; -webkit-user-select: text; }
+.sbd-md p { margin: 0 0 1em; }
+.sbd-user { border-left: 3px solid var(--interactive-accent); background: var(--background-secondary); border-radius: 0 10px 10px 0; padding: 8px 14px; color: var(--text-muted); }
+.sbd-plain { white-space: pre-wrap; }
+.sbd-reasoning { margin-bottom: 12px; color: var(--text-muted); font-size: var(--font-ui-small); border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 0 10px; }
+.sbd-reasoning summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+.sbd-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sbd-root .sbd-choice { height: auto; justify-content: flex-start; text-align: left; white-space: normal; line-height: 1.5; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); }
+.sbd-root .sbd-choice:hover { border-color: var(--interactive-accent); }
+.sbd-actions { display: flex; gap: 2px; margin-top: 8px; color: var(--text-muted); }
+.sbd-actions .sbd-icon { box-shadow: none; background: transparent; }
+.sbd-muted { color: var(--text-muted); }
+
+.sbd-welcome { max-width: 36em; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.sbd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sbd-root .sbd-card { display: flex; flex-direction: column; gap: 6px; height: auto; min-height: 72px; padding: 14px; white-space: normal; border-radius: 14px; border: 2px solid var(--background-modifier-border); background: var(--background-secondary); }
+
+.sbd-dock { border-top: 1px solid var(--background-modifier-border); background: var(--background-secondary); padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 6px; }
+.sbd-quick, .sbd-pills { display: flex; gap: 6px; overflow-x: auto; }
+.sbd-root .sbd-chip { flex: 0 0 auto; border-radius: 22px; padding: 0 14px; }
+.sbd-options { display: flex; align-items: center; gap: 8px; }
+.sbd-model { min-width: 0; height: 44px; }
+.sbd-think { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--font-ui-small); }
+.sbd-inputrow { display: flex; gap: 8px; align-items: flex-end; }
+.sbd-input { flex: 1; min-height: 52px; max-height: 30vh; resize: none; font-size: 16px; }
+
+.sbd-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.sbd-row button { min-height: 44px; }
+.sbd-export { border-bottom: 1px solid var(--background-modifier-border); padding: 10px 0; }
+.sbd-persona { width: 100%; min-height: 220px; font-size: 16px; }
+
+@container (max-width: 500px) {
+  .sbd-tabs { display: none; }
+  .sbd-select { display: block; flex-basis: 100%; }
+  .sbd-grid { grid-template-columns: minmax(0, 1fr); }
+}
